@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerenciar Anúncios</title>
+    <link rel="stylesheet" href="/static/estilo.css">
+</head>
+<body>
+    
+    <!-- WRAPPER DO DASHBOARD -->
+    <div class="admin-dashboard-container">
+        
+        <!-- COLUNA 1: PAINEL DE CRIAÇÃO -->
+        <div class="admin-panel">
+            <div class="admin-header">
+                <h2>✨ Novo Anúncio</h2>
+                <a href="/" class="btn-link-tv" style="background-color: #6c757d; margin:0;">Voltar</a>
+            </div>
+
+            <div class="form-content">
+                <div class="form-group">
+                    <label>Nome Interno (Para sua organização):</label>
+                    <input type="text" id="titulo-interno" placeholder="Ex: Promoção Sexta-Feira">
+                </div>
+
+                <div class="form-group">
+                    <label>Tipo de Mídia:</label>
+                    <select id="tipo-anuncio" onchange="mudarFormulario()">
+                        <option value="texto">📝 Texto / Aviso</option>
+                        <option value="imagem">🖼️ Imagem</option>
+                        <option value="video">🎬 Vídeo / YouTube</option>
+                    </select>
+                </div>
+
+                <!-- ÁREA DINÂMICA: TEXTO -->
+                <div id="campos-texto">
+                    <div class="form-group">
+                        <label>Título na TV (Opcional):</label>
+                        <input type="text" id="titulo-tv" placeholder="Ex: OFERTA RELÂMPAGO">
+                    </div>
+                    <div class="form-group">
+                        <label>Mensagem:</label>
+                        <input type="text" id="conteudo-texto" placeholder="Ex: Chopp em dobro até as 20h!">
+                    </div>
+                    <div class="form-group">
+                        <label>Cor de Fundo:</label>
+                        <input type="color" id="cor-fundo" value="#222222" style="height:50px; padding:2px;">
+                    </div>
+                </div>
+
+                <!-- ÁREA DINÂMICA: MÍDIA (UPLOAD/LINK) -->
+                <div id="campos-midia" style="display:none;">
+                    <div class="media-selector">
+                        <div class="media-option">
+                            <label style="font-size:0.8rem;">Do Computador</label>
+                            <input type="file" id="arquivo-upload" accept="image/*,video/*" style="font-size:0.8rem;">
+                        </div>
+                        <div class="media-divider">OU</div>
+                        <div class="media-option">
+                            <label style="font-size:0.8rem;">Link (URL/YouTube)</label>
+                            <input type="text" id="conteudo-url" placeholder="https://..." style="font-size:0.8rem;">
+                        </div>
+                    </div>
+                    <small style="color:#666; display:block; margin-top:5px;">* Links do YouTube funcionam automaticamente em 'Vídeo'.</small>
+                </div>
+
+                <div class="form-group" style="margin-top:20px;">
+                    <label>⏱️ Duração (segundos):</label>
+                    <input type="number" id="duracao" value="15" min="5">
+                </div>
+
+                <button id="btn-confirmar" class="btn-primary-block" onclick="salvarAnuncio()">ADICIONAR À PROGRAMAÇÃO</button>
+            </div>
+        </div>
+
+        <!-- COLUNA 2: LISTA ATIVA -->
+        <div class="admin-panel">
+            <div class="admin-header">
+                <h2>📺 Programação Atual</h2>
+                <span style="font-size:0.9rem; color:#666;" id="contador-ads">0 ativos</span>
+            </div>
+
+            <ul id="lista-anuncios" class="anuncio-list">
+                <li style="text-align:center; padding:20px; color:#999;">Carregando...</li>
+            </ul>
+        </div>
+
+    </div>
+
+    <script>
+        function mudarFormulario() {
+            const tipo = document.getElementById('tipo-anuncio').value;
+            const inputFile = document.getElementById('arquivo-upload');
+            
+            if (tipo === 'texto') {
+                document.getElementById('campos-texto').style.display = 'block';
+                document.getElementById('campos-midia').style.display = 'none';
+            } else {
+                document.getElementById('campos-texto').style.display = 'none';
+                document.getElementById('campos-midia').style.display = 'block';
+                
+                if (tipo === 'imagem') inputFile.accept = "image/*";
+                else inputFile.accept = "video/*";
+            }
+        }
+
+        async function carregarAnuncios() {
+            try {
+                const res = await fetch('/api/anuncios');
+                const lista = await res.json();
+                const ul = document.getElementById('lista-anuncios');
+                document.getElementById('contador-ads').innerText = lista.length + " ativos";
+                ul.innerHTML = '';
+
+                if (lista.length === 0) {
+                    ul.innerHTML = '<li style="text-align:center; padding:40px; color:#999;">📺 A TV está vazia.<br>Adicione o primeiro anúncio ao lado!</li>';
+                    return;
+                }
+
+                lista.forEach(ad => {
+                    const li = document.createElement('li');
+                    // Define classe baseada no tipo para colorir a borda
+                    li.className = `anuncio-card type-${ad.tipo}`;
+                    
+                    let badgeClass = 'bg-texto';
+                    let tipoTexto = 'Texto';
+                    let preview = '';
+
+                    if(ad.tipo === 'imagem') { badgeClass = 'bg-imagem'; tipoTexto = 'Imagem'; preview = '🖼️'; }
+                    if(ad.tipo === 'video') { badgeClass = 'bg-video'; tipoTexto = 'Vídeo'; preview = '🎬'; }
+                    if(ad.tipo === 'texto') preview = '📝';
+
+                    li.innerHTML = `
+                        <div class="anuncio-info">
+                            <h4>${preview} ${ad.titulo}</h4>
+                            <div class="anuncio-meta">
+                                <span class="badge ${badgeClass}">${tipoTexto}</span>
+                                <span>⏱️ ${ad.duracao}s</span>
+                            </div>
+                        </div>
+                        <button class="btn-icon-delete" onclick="deletarAnuncio(${ad.id})" title="Remover">🗑️</button>
+                    `;
+                    ul.appendChild(li);
+                });
+            } catch (error) {
+                console.warn(error);
+                document.getElementById('lista-anuncios').innerHTML = '<li style="text-align:center; color:red;">Erro de conexão com o servidor.</li>';
+            }
+        }
+
+        async function salvarAnuncio() {
+            const btn = document.getElementById('btn-confirmar');
+            btn.disabled = true;
+            btn.innerText = "Enviando...";
+
+            try {
+                const tipo = document.getElementById('tipo-anuncio').value;
+                const tituloInterno = document.getElementById('titulo-interno').value || 'Sem Nome';
+                const tituloTv = document.getElementById('titulo-tv').value;
+                const duracao = document.getElementById('duracao').value;
+
+                let payload = { tipo, titulo: tituloInterno, titulo_tv: tituloTv, duracao: parseInt(duracao) };
+
+                if (tipo === 'texto') {
+                    payload.conteudo = document.getElementById('conteudo-texto').value;
+                    payload.cor_fundo = document.getElementById('cor-fundo').value;
+                } else {
+                    const arquivoInput = document.getElementById('arquivo-upload');
+                    const urlInput = document.getElementById('conteudo-url');
+
+                    if (arquivoInput.files.length > 0) {
+                        const formData = new FormData();
+                        formData.append('file', arquivoInput.files[0]);
+                        const uploadRes = await fetch('/api/upload', { method: 'POST', body: formData });
+                        if (!uploadRes.ok) throw new Error("Erro no upload");
+                        const uploadData = await uploadRes.json();
+                        payload.conteudo = uploadData.url;
+                    } else if (urlInput.value) {
+                        payload.conteudo = urlInput.value;
+                    } else {
+                        throw new Error("Selecione um arquivo ou cole um link!");
+                    }
+                }
+
+                if (!payload.conteudo) throw new Error("Preencha o conteúdo!");
+
+                const res = await fetch('/api/anuncios', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(payload)
+                });
+
+                if (res.ok) {
+                    // Limpa campos
+                    document.getElementById('titulo-interno').value = '';
+                    document.getElementById('titulo-tv').value = '';
+                    document.getElementById('conteudo-texto').value = '';
+                    document.getElementById('conteudo-url').value = '';
+                    document.getElementById('arquivo-upload').value = '';
+                    carregarAnuncios(); // Atualiza a lista
+                } else {
+                    alert("Erro ao salvar.");
+                }
+            } catch (error) {
+                alert(error.message);
+            } finally {
+                btn.disabled = false;
+                btn.innerText = "ADICIONAR À PROGRAMAÇÃO";
+            }
+        }
+
+        async function deletarAnuncio(id) {
+            if(!confirm("Tem certeza que quer remover este anúncio?")) return;
+            try {
+                await fetch(`/api/anuncios/${id}`, { method: 'DELETE' });
+                carregarAnuncios();
+            } catch (error) {
+                alert("Erro ao deletar.");
+            }
+        }
+
+        carregarAnuncios();
+    </script>
+</body>
+</html>

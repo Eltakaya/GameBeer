@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Caixa - Bar Ranking</title>
+    <link rel="stylesheet" href="/static/estilo.css">
+</head>
+<body>
+    <div class="container-caixa" id="painel-venda">
+        <h1>🍺 Caixa Rápido</h1>
+        
+        <div class="botoes-topo">
+            <a href="/tv" target="_blank" class="btn-link-tv">📺 Abrir Placar</a>
+            <a href="/admin/anuncios" class="btn-link-tv" style="background-color: #007bff;">📢 Gerenciar Anúncios</a>
+        </div>
+        
+        <div style="margin-top: 20px;"></div>
+
+        <label>Cliente:</label>
+        <select id="select-cliente">
+            <option value="">Carregando...</option>
+        </select>
+
+        <div class="switch-container">
+            <label class="switch-label">
+                <input type="checkbox" id="modo-correcao" onchange="alternarModo()">
+                <span class="slider"></span>
+                <span class="texto-switch">Modo Correção (Remover)</span>
+            </label>
+        </div>
+
+        <label>Tamanho do Copo:</label>
+        <div class="botoes-ml">
+            <button onclick="selecionarMl(300, this)">300ml</button>
+            <button onclick="selecionarMl(500, this)">500ml</button>
+            <button onclick="selecionarMl(1000, this)">1 Litro</button>
+        </div>
+
+        <div class="area-custom">
+            <label>Outro Tamanho (Personalizado):</label>
+            <div class="input-group">
+                <input type="number" id="input-ml-custom" placeholder="Ex: 473" min="1">
+                <button onclick="usarMlCustom()">USAR</button>
+            </div>
+        </div>
+
+        <h3 id="resumo">Selecione um tamanho...</h3>
+        
+        <button id="btn-confirmar" onclick="processarAcao()" disabled>CONFIRMAR VENDA</button>
+
+        <div class="mini-ranking-container">
+            <h3>👀 Espiadinha no Placar (Top 5)</h3>
+            <div id="mini-ranking-lista"><small>Carregando...</small></div>
+        </div>
+    </div>
+
+    <div class="container-admin">
+        <h2>📋 Gerenciar Clientes</h2>
+        <div class="form-novo-cliente">
+            <input type="text" id="novo-nome" placeholder="Nome do novo bebedor">
+            <button onclick="criarCliente()">Cadastrar</button>
+        </div>
+        <ul id="lista-clientes-admin"></ul>
+    </div>
+
+    <!-- TOOLTIP SATÉLITE -->
+    <div id="global-tooltip"></div>
+
+    <script>
+        let mlSelecionado = 0;
+        let modoCorrecao = false;
+
+        window.onload = async () => {
+            try { await carregarClientes(); await carregarMiniRanking(); }
+            catch (error) { console.warn("Backend não detectado."); }
+        };
+
+        // --- TOOLTIP ---
+        async function mostrarHistorico(clienteId, btnElement) {
+            const tooltip = document.getElementById('global-tooltip');
+            const rect = btnElement.getBoundingClientRect();
+            const left = rect.left + (rect.width / 2);
+            const top = rect.top - 10;
+            tooltip.style.left = `${left}px`;
+            tooltip.style.top = `${top}px`;
+            tooltip.style.transform = "translateX(-50%) translateY(-100%)";
+            tooltip.innerHTML = 'Carregando...';
+            tooltip.classList.add('ativo');
+
+            try {
+                const res = await fetch(`/api/historico/${clienteId}`);
+                const data = await res.json();
+                if (data.length === 0) tooltip.innerHTML = 'Nada bebido hoje (12h).';
+                else {
+                    let html = '<strong>Hoje:</strong><br>';
+                    data.forEach(item => { html += `${item.qtd}x de ${item.volume_ml}ml<br>`; });
+                    tooltip.innerHTML = html;
+                }
+            } catch (e) { tooltip.innerHTML = 'Erro ao carregar.'; }
+        }
+
+        function esconderHistorico() { document.getElementById('global-tooltip').classList.remove('ativo'); }
+
+        // --- CAIXA ---
+        function alternarModo() {
+            modoCorrecao = document.getElementById('modo-correcao').checked;
+            const painel = document.getElementById('painel-venda');
+            const btn = document.getElementById('btn-confirmar');
+            document.querySelectorAll('.botoes-ml button').forEach(b => b.classList.remove('selecionado'));
+            mlSelecionado = 0;
+            btn.disabled = true;
+            btn.style.backgroundColor = "";
+            document.getElementById('resumo').innerText = "Selecione um tamanho...";
+            if (modoCorrecao) { painel.classList.add('modo-vermelho'); btn.innerText = "CONFIRMAR REMOÇÃO"; }
+            else { painel.classList.remove('modo-vermelho'); btn.innerText = "CONFIRMAR VENDA"; }
+        }
+
+        function selecionarMl(ml, btnElement) {
+            mlSelecionado = ml;
+            document.querySelectorAll('.botoes-ml button').forEach(b => b.classList.remove('selecionado'));
+            if (btnElement) {
+                btnElement.classList.add('selecionado');
+                document.getElementById('input-ml-custom').value = '';
+            }
+            const btn = document.getElementById('btn-confirmar');
+            const resumo = document.getElementById('resumo');
+            if (modoCorrecao) { resumo.innerText = `Remover: ${ml}ml`; btn.style.backgroundColor = "#dc3545"; }
+            else { resumo.innerText = `Adicionar: ${ml}ml`; btn.style.backgroundColor = "#28a745"; }
+            btn.disabled = false;
+        }
+
+        function usarMlCustom() {
+            const val = parseInt(document.getElementById('input-ml-custom').value);
+            if (!val || val <= 0) return alert("Valor inválido!");
+            selecionarMl(val, null);
+        }
+
+        async function processarAcao() {
+            const clienteId = document.getElementById('select-cliente').value;
+            if (!clienteId) return alert("Escolha um cliente!");
+            
+            try {
+                const rota = modoCorrecao ? '/remover-venda' : '/registrar-venda';
+                const res = await fetch(rota, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ cliente_id: clienteId, ml: mlSelecionado })
+                });
+                const json = await res.json();
+                
+                if (res.ok) {
+                    alert(json.mensagem);
+                    mlSelecionado = 0;
+                    document.getElementById('resumo').innerText = "Próximo...";
+                    document.getElementById('input-ml-custom').value = '';
+                    document.getElementById('btn-confirmar').disabled = true;
+                    document.getElementById('btn-confirmar').style.backgroundColor = "";
+                    document.querySelectorAll('.botoes-ml button').forEach(b => b.classList.remove('selecionado'));
+                    carregarMiniRanking();
+                } else { alert("Erro: " + json.mensagem); }
+            } catch (e) { alert("Erro conexão."); }
+        }
+
+        async function carregarMiniRanking() {
+            try {
+                const res = await fetch('/api/ranking');
+                const ranking = await res.json();
+                const div = document.getElementById('mini-ranking-lista');
+                div.innerHTML = '';
+                if (ranking.length === 0) return div.innerHTML = '<small>Sem vendas.</small>';
+                ranking.slice(0, 5).forEach(item => {
+                    div.innerHTML += `<div class="mini-item"><span class="mini-pos">${item.posicao}º</span><span class="mini-nome">${item.nome}</span><span class="mini-total">${item.total_ml}ml</span></div>`;
+                });
+            } catch (e) { console.error(e); }
+        }
+
+        // --- CRUD ---
+        async function carregarClientes() {
+            const res = await fetch('/api/clientes');
+            const clientes = await res.json();
+            const select = document.getElementById('select-cliente');
+            const lista = document.getElementById('lista-clientes-admin');
+            select.innerHTML = '<option value="">Selecione...</option>';
+            lista.innerHTML = '';
+            clientes.forEach(c => {
+                const opt = document.createElement('option');
+                opt.value = c.id; opt.innerText = c.nome;
+                select.appendChild(opt);
+                
+                const li = document.createElement('li');
+                li.innerHTML = `<span>${c.nome}</span><div class="admin-actions"><button class="btn-history" onmouseenter="mostrarHistorico(${c.id}, this)" onmouseleave="esconderHistorico()">📋</button><button class="btn-delete" onclick="deletarCliente(${c.id})">🗑️</button></div>`;
+                lista.appendChild(li);
+            });
+        }
+
+        async function criarCliente() {
+            const nome = document.getElementById('novo-nome').value;
+            if (!nome) return alert("Nome vazio!");
+            await fetch('/api/clientes', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({nome})});
+            document.getElementById('novo-nome').value = '';
+            carregarClientes();
+        }
+
+        async function deletarCliente(id) {
+            if(!confirm("Apagar?")) return;
+            await fetch(`/api/clientes/${id}`, { method: 'DELETE' });
+            carregarClientes();
+            carregarMiniRanking();
+        }
+    </script>
+</body>
+</html>

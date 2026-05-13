@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Ranking do Dia</title>
+    <link rel="stylesheet" href="/static/estilo.css">
+</head>
+<body class="tv-body">
+    
+    <div class="split-screen">
+        <!-- LADO ESQUERDO (Ranking) -->
+        <div class="painel-esquerdo">
+            <div class="conteudo-frente">
+                <h1 class="titulo-neon">🏆 REIS DO GOLE 🏆</h1>
+                <div id="ranking-lista"><h2 style="color:white; text-align:center;">Carregando...</h2></div>
+            </div>
+        </div>
+
+        <!-- LADO DIREITO (Anúncios) -->
+        <div class="painel-direito">
+            <div id="carousel-ads"></div>
+        </div>
+    </div>
+
+    <script>
+        // --- RANKING (Mantido) ---
+        async function atualizarRanking() {
+            try {
+                const response = await fetch('/api/ranking');
+                const dados = await response.json();
+                const container = document.getElementById('ranking-lista');
+                container.innerHTML = ''; 
+                if (dados.length === 0) { container.innerHTML = '<div class="sem-dados">O dia começou!<br>Quem vai inaugurar?</div>'; return; }
+                dados.forEach(item => {
+                    const div = document.createElement('div');
+                    div.className = `ranking-item posicao-${item.posicao <= 3 ? item.posicao : 'geral'}`;
+                    div.innerHTML = `<div class="medalha-box"><span class="numero">${item.posicao}º</span></div><div class="info-box"><div class="nome">${item.nome}</div><div class="total">${item.total_ml} <small>ml</small></div></div>`;
+                    container.appendChild(div);
+                });
+            } catch (error) { console.error("Erro ranking:", error); }
+        }
+
+        // --- LÓGICA DE ANÚNCIOS INTELIGENTE ---
+        let indiceAd = 0;
+        let anunciosCache = [];
+
+        async function carregarEExibirAnuncios() {
+            try {
+                const res = await fetch('/api/anuncios');
+                anunciosCache = await res.json();
+                if (anunciosCache.length === 0) {
+                    anunciosCache = [{ tipo: 'texto', titulo_tv: 'BEM-VINDO!', conteudo: 'Cadastre anúncios no painel.', duracao: 10, cor_fundo: '#333' }];
+                }
+            } catch (e) { console.error("Erro ads", e); }
+            mostrarProximoAnuncio();
+        }
+
+        function mostrarProximoAnuncio() {
+            if (indiceAd >= anunciosCache.length) { 
+                indiceAd = 0; 
+                carregarEExibirAnuncios(); // Recarrega a lista do servidor ao completar o ciclo
+                return; 
+            }
+
+            const ad = anunciosCache[indiceAd];
+            const container = document.getElementById('carousel-ads');
+            
+            // Fade Out (Efeito visual)
+            container.style.opacity = 0;
+
+            setTimeout(() => {
+                container.innerHTML = ''; 
+                container.style.backgroundColor = 'black'; 
+
+                // --- LÓGICA DE EXIBIÇÃO ---
+                if (ad.tipo === 'texto') {
+                    // MODO TEXTO
+                    container.style.backgroundColor = ad.cor_fundo;
+                    let htmlTitulo = ad.titulo_tv ? `<h1>${ad.titulo_tv}</h1>` : '';
+                    container.innerHTML = `<div class="ad-conteudo">${htmlTitulo}<p>${ad.conteudo}</p></div>`;
+                
+                } else if (ad.tipo === 'imagem') {
+                    // MODO IMAGEM
+                    container.innerHTML = `<img src="${ad.conteudo}" class="media-fullscreen">`;
+                
+                } else if (ad.tipo === 'video') {
+                    // MODO VÍDEO (Detecta YouTube vs Arquivo Local)
+                    if (ad.conteudo.includes('youtube.com') || ad.conteudo.includes('youtu.be')) {
+                        // É YouTube! Precisamos extrair o ID do vídeo
+                        let videoId = '';
+                        if (ad.conteudo.includes('v=')) {
+                            videoId = ad.conteudo.split('v=')[1].split('&')[0]; // Pega ID de url longa
+                        } else if (ad.conteudo.includes('youtu.be/')) {
+                            videoId = ad.conteudo.split('youtu.be/')[1].split('?')[0]; // Pega ID de url curta
+                        }
+
+                        if (videoId) {
+                            // Monta o iframe com autoplay, mudo (obrigatório para autoplay) e loop
+                            // playlist=ID é necessário para o loop funcionar no embed
+                            container.innerHTML = `
+                                <iframe class="media-fullscreen" 
+                                    src="https://www.youtube.com/embed/${videoId}?autoplay=1&mute=1&controls=0&loop=1&playlist=${videoId}" 
+                                    frameborder="0" 
+                                    allow="autoplay; encrypted-media" 
+                                    allowfullscreen>
+                                </iframe>`;
+                        } else {
+                            container.innerHTML = '<h2 style="color:white; text-align:center;">Link do YouTube inválido</h2>';
+                        }
+                    } else {
+                        // É vídeo normal (Upload ou MP4 direto)
+                        container.innerHTML = `<video src="${ad.conteudo}" class="media-fullscreen" autoplay muted loop></video>`;
+                    }
+                }
+
+                // Fade In
+                container.style.opacity = 1;
+
+                // Agenda o próximo
+                setTimeout(() => {
+                    indiceAd++;
+                    mostrarProximoAnuncio();
+                }, ad.duracao * 1000);
+
+            }, 500); 
+        }
+
+        // Inicialização
+        atualizarRanking();
+        setInterval(atualizarRanking, 5000);
+        carregarEExibirAnuncios(); 
+    </script>
+</body>
+</html>

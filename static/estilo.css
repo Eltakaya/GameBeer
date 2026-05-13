@@ -1,0 +1,402 @@
+/* =========================================
+   ESTILOS GERAIS
+   ========================================= */
+   body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    margin: 0;
+    padding: 0;
+    background-color: #f4f6f9; /* Fundo suave para o dashboard */
+}
+
+/* =========================================
+   ESTILOS DA TV (Placar)
+   ========================================= */
+.tv-body {
+    background-color: #000;
+    color: white;
+    overflow: hidden;
+    height: 100vh;
+    width: 100vw;
+}
+
+.split-screen {
+    display: flex;
+    height: 100vh;
+    width: 100vw;
+}
+
+/* LADO ESQUERDO: RANKING */
+.painel-esquerdo {
+    flex: 1;
+    background: linear-gradient(to bottom, #d48e00, #ffb300, #ffcf40);
+    padding: 20px 25px 20px 20px;
+    border-right: 8px solid #8a5a00;
+    overflow-y: hidden;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+}
+
+.conteudo-frente {
+    position: relative;
+    z-index: 1;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+}
+
+.titulo-neon {
+    text-align: center;
+    font-size: 2.5rem;
+    color: #fff;
+    text-shadow: 2px 2px 0px #000, 0 0 15px #ff00de;
+    margin-bottom: 20px;
+    margin-top: 10px;
+    background: rgba(0,0,0,0.3);
+    padding: 10px;
+    border-radius: 10px;
+}
+
+#ranking-lista {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    padding: 10px;
+}
+#ranking-lista::-webkit-scrollbar { width: 0px; background: transparent; }
+#ranking-lista { scrollbar-width: none; }
+
+/* Pódio */
+.ranking-item {
+    display: flex;
+    align-items: center;
+    background: rgba(30, 30, 30, 0.95);
+    border-radius: 10px;
+    border: 1px solid #444;
+    box-shadow: 0 5px 20px rgba(0,0,0,0.6);
+    color: white;
+    transition: all 0.3s ease;
+    flex-shrink: 0;
+}
+
+/* 1º Lugar */
+.posicao-1 {
+    border: 3px solid #ffd700;
+    background: linear-gradient(90deg, #222, #3a3500);
+    margin-bottom: 12px;
+    padding: 15px 20px;
+    transform: scale(1.02);
+    box-shadow: 0 10px 25px rgba(255, 215, 0, 0.3);
+}
+.posicao-1 .medalha-box { color: #ffd700; text-shadow: 0 0 25px #ffd700; font-size: 3.5rem; width: 90px; }
+.posicao-1 .nome { font-size: 2.2rem; }
+.posicao-1 .total { font-size: 1.8rem; }
+
+/* 2º Lugar */
+.posicao-2 { border: 2px solid #c0c0c0; margin-bottom: 10px; padding: 12px 18px; }
+.posicao-2 .medalha-box { color: #c0c0c0; font-size: 2.8rem; width: 80px; }
+.posicao-2 .nome { font-size: 1.9rem; }
+.posicao-2 .total { font-size: 1.6rem; }
+
+/* 3º Lugar */
+.posicao-3 { border: 2px solid #cd7f32; margin-bottom: 8px; padding: 10px 15px; }
+.posicao-3 .medalha-box { color: #cd7f32; font-size: 2.4rem; width: 70px; }
+.posicao-3 .nome { font-size: 1.6rem; }
+.posicao-3 .total { font-size: 1.4rem; }
+
+/* Pelotão */
+.posicao-geral { border: 1px solid #444; margin-bottom: 5px; padding: 8px 15px; opacity: 0.95; background: rgba(20, 20, 20, 0.9); }
+.posicao-geral .medalha-box { font-size: 1.6rem; width: 60px; color: #aaa; }
+.posicao-geral .nome { font-size: 1.3rem; }
+.posicao-geral .total { font-size: 1.1rem; color: #00cccc; }
+
+.info-box { flex: 1; }
+.nome { font-weight: bold; }
+.total { color: #00ffcc; font-weight: bold; }
+
+.sem-dados { text-align: center; font-size: 2rem; color: #333; font-weight: bold; margin-top: 100px; text-shadow: 0 1px 1px rgba(255,255,255,0.5); }
+
+/* LADO DIREITO: ANÚNCIOS */
+.painel-direito { flex: 1; background: #000; position: relative; overflow: hidden; }
+#carousel-ads { width: 100%; height: 100%; display: flex; justify-content: center; align-items: center; transition: opacity 0.5s ease-in-out; }
+.ad-conteudo { text-align: center; padding: 40px; color: white; }
+.ad-conteudo h1 { font-size: 3.5rem; text-transform: uppercase; margin-bottom: 20px; text-shadow: 2px 2px 4px rgba(0,0,0,0.5); }
+.ad-conteudo p { font-size: 2rem; }
+.media-fullscreen { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+
+/* =========================================
+   ESTILOS DO CAIXA
+   ========================================= */
+body:not(.tv-body) {
+    background-color: #e9ecef;
+}
+
+.container-caixa {
+    max-width: 450px;
+    margin: 30px auto;
+    padding: 20px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    background-color: #f9f9f9;
+    text-align: center;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    transition: all 0.3s ease;
+}
+
+/* Botões do Topo */
+.botoes-topo { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.btn-link-tv {
+    display: inline-block;
+    background-color: #333;
+    color: #fff;
+    padding: 8px 15px;
+    border-radius: 20px;
+    text-decoration: none;
+    font-size: 0.9rem;
+    margin-bottom: 10px;
+    transition: background 0.2s;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+}
+.btn-link-tv:hover { background-color: #555; transform: translateY(-2px); }
+
+/* Modo Correção */
+.container-caixa.modo-vermelho { background-color: #fff0f0; border-color: #dc3545; box-shadow: 0 0 15px rgba(220, 53, 69, 0.3); }
+.switch-container { margin: 15px 0; display: flex; justify-content: center; align-items: center; }
+.switch-label { display: flex; align-items: center; cursor: pointer; font-weight: bold; color: #555; }
+.switch-label input { margin-right: 10px; transform: scale(1.5); accent-color: #dc3545; }
+.modo-vermelho .texto-switch { color: #dc3545; }
+
+select { width: 100%; padding: 10px; font-size: 18px; margin-bottom: 20px; border: 1px solid #ccc; border-radius: 4px; }
+
+/* Botões de Tamanho */
+.botoes-ml button { width: 30%; padding: 15px; margin: 1%; font-size: 16px; cursor: pointer; background-color: #fff; color: #007bff; border: 2px solid #007bff; border-radius: 8px; transition: all 0.2s; font-weight: bold; }
+.botoes-ml button:hover { background-color: #e6f0ff; }
+.botoes-ml button.selecionado { background-color: #007bff; color: white; box-shadow: 0 0 10px rgba(0, 123, 255, 0.5); transform: scale(1.05); }
+
+/* Modo Correção nos Botões */
+.modo-vermelho .botoes-ml button { color: #dc3545; border-color: #dc3545; }
+.modo-vermelho .botoes-ml button:hover { background-color: #ffe6e6; }
+.modo-vermelho .botoes-ml button.selecionado { background-color: #dc3545; color: white; box-shadow: 0 0 10px rgba(220, 53, 69, 0.5); }
+
+.area-custom { margin-top: 15px; padding: 10px; background: #eee; border-radius: 8px; }
+.area-custom label { font-size: 0.9rem; color: #666; display: block; margin-bottom: 5px; }
+.input-group { display: flex; gap: 5px; justify-content: center; }
+.input-group input { padding: 10px; width: 100px; border: 1px solid #ccc; border-radius: 5px; text-align: center; font-size: 16px; }
+.input-group button { padding: 10px 20px; background-color: #6c757d; color: white; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; }
+
+#btn-confirmar { width: 100%; padding: 20px; font-size: 20px; background-color: #28a745; color: white; border: none; border-radius: 8px; cursor: pointer; margin-top: 20px; transition: background 0.3s; }
+#btn-confirmar:disabled { background-color: #555; cursor: not-allowed; opacity: 0.7; }
+
+/* Mini Placar */
+.mini-ranking-container { margin-top: 30px; border-top: 2px dashed #ddd; padding-top: 15px; text-align: left; }
+.mini-ranking-container h3 { font-size: 1rem; color: #666; margin-bottom: 10px; text-align: center; }
+.mini-item { display: flex; justify-content: space-between; padding: 8px; border-bottom: 1px solid #eee; font-size: 0.9rem; }
+.mini-pos { font-weight: bold; width: 25px; color: #555; }
+.mini-nome { flex: 1; }
+.mini-total { font-weight: bold; color: #007bff; }
+
+/* =========================================
+   ÁREA DE GESTÃO (CRUD) & TOOLTIP GLOBAL
+   ========================================= */
+.container-admin {
+    max-width: 450px;
+    margin: 20px auto 50px auto;
+    padding: 20px;
+    border: 2px dashed #ccc;
+    border-radius: 8px;
+    background-color: #fff;
+}
+.container-admin h2 { text-align: center; font-size: 1.2rem; color: #666; margin-top: 0; }
+.form-novo-cliente { display: flex; gap: 10px; margin-bottom: 20px; }
+.form-novo-cliente input { flex: 1; padding: 10px; border: 1px solid #ccc; border-radius: 4px; }
+.form-novo-cliente button { padding: 10px 20px; background-color: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer; }
+
+/* Lista de Clientes (Sem rolagem lateral) */
+#lista-clientes-admin { 
+    list-style: none; 
+    padding: 0; 
+    max-height: 200px; 
+    overflow-y: auto;
+    overflow-x: hidden; 
+}
+#lista-clientes-admin li { display: flex; justify-content: space-between; align-items: center; padding: 10px; border-bottom: 1px solid #eee; }
+.admin-actions { display: flex; gap: 10px; align-items: center; }
+.btn-history { background: none; border: none; font-size: 1.2rem; cursor: help; }
+.btn-delete { background: none; border: none; font-size: 1.2rem; cursor: pointer; transition: transform 0.2s; }
+.btn-delete:hover { transform: scale(1.2); }
+
+/* --- TOOLTIP FLUTUANTE (SATÉLITE) --- */
+#global-tooltip {
+    visibility: hidden;
+    position: fixed;
+    z-index: 99999;
+    background-color: #333;
+    color: #fff;
+    text-align: left;
+    border-radius: 6px;
+    padding: 10px;
+    font-size: 0.8rem;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+    width: max-content;
+    max-width: 200px;
+}
+#global-tooltip::after {
+    content: "";
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    margin-left: -5px;
+    border-width: 5px;
+    border-style: solid;
+    border-color: #333 transparent transparent transparent;
+}
+#global-tooltip.ativo { visibility: visible; opacity: 1; }
+
+
+/* =========================================
+   ADMIN DASHBOARD 2.0 (Gerenciador de Anúncios)
+   ========================================= */
+
+/* Layout Principal (Grade) */
+.admin-dashboard-container {
+    max-width: 1200px;
+    margin: 40px auto;
+    padding: 0 20px;
+    display: grid;
+    grid-template-columns: 1fr 1fr; /* Duas colunas iguais */
+    gap: 30px;
+    align-items: start;
+}
+
+/* Responsivo para celular */
+@media (max-width: 768px) {
+    .admin-dashboard-container {
+        grid-template-columns: 1fr; /* Uma coluna no celular */
+    }
+}
+
+/* Painéis (Cards Brancos) */
+.admin-panel {
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+    padding: 25px;
+    border: 1px solid #eaeaea;
+}
+
+.admin-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    border-bottom: 2px solid #f0f0f0;
+    padding-bottom: 15px;
+}
+.admin-header h2 { margin: 0; color: #333; font-size: 1.5rem; }
+
+/* Formulário do Admin */
+.form-group { margin-bottom: 15px; }
+.form-group label { display: block; font-weight: 600; color: #555; margin-bottom: 5px; font-size: 0.9rem; }
+.form-group input, .form-group select {
+    width: 100%;
+    padding: 12px;
+    border: 2px solid #e9ecef;
+    border-radius: 8px;
+    font-size: 1rem;
+    transition: border-color 0.2s;
+    box-sizing: border-box; 
+}
+.form-group input:focus, .form-group select:focus { border-color: #007bff; outline: none; }
+
+/* Seletor de Mídia (Cards Internos) */
+.media-selector {
+    display: flex;
+    gap: 10px;
+    background: #f8f9fa;
+    padding: 15px;
+    border-radius: 8px;
+    border: 1px dashed #ccc;
+    flex-wrap: wrap; /* Quebra linha se pequeno */
+}
+.media-option { flex: 1; text-align: center; }
+.media-divider { display: flex; align-items: center; font-weight: bold; color: #999; font-size: 0.8rem; }
+
+/* Lista de Anúncios (Cards) */
+.anuncio-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    max-height: 500px;
+    overflow-y: auto;
+}
+
+.anuncio-card {
+    background: #fff;
+    border: 1px solid #eee;
+    border-left: 5px solid #ccc; /* Cor padrão */
+    border-radius: 8px;
+    padding: 15px;
+    margin-bottom: 15px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+.anuncio-card:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(0,0,0,0.05); }
+
+/* Cores por tipo */
+.type-texto { border-left-color: #28a745; } /* Verde */
+.type-imagem { border-left-color: #17a2b8; } /* Azul */
+.type-video { border-left-color: #dc3545; } /* Vermelho */
+
+.anuncio-info h4 { margin: 0 0 5px 0; font-size: 1.1rem; color: #333; }
+.anuncio-meta { font-size: 0.85rem; color: #777; display: flex; align-items: center; gap: 10px; }
+
+.badge {
+    padding: 3px 8px;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    font-weight: bold;
+    color: white;
+    text-transform: uppercase;
+}
+.bg-texto { background-color: #28a745; }
+.bg-imagem { background-color: #17a2b8; }
+.bg-video { background-color: #dc3545; }
+
+/* Botões de Ação */
+.btn-icon-delete {
+    background: #fff0f0;
+    color: #dc3545;
+    border: none;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 1.2rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+}
+.btn-icon-delete:hover { background: #dc3545; color: white; }
+
+.btn-primary-block {
+    width: 100%;
+    padding: 15px;
+    background-color: #007bff;
+    color: white;
+    font-weight: bold;
+    font-size: 1.1rem;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    margin-top: 10px;
+    transition: background 0.2s;
+}
+.btn-primary-block:hover { background-color: #0056b3; }

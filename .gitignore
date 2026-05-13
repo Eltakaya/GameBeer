@@ -1,0 +1,9 @@
+bar_ranking.db
+static/uploads/
+__pycache__/
+*.pyc
+*.pyo
+.env
+instance/
+.venv/
+venv/
